@@ -1,0 +1,80 @@
+# ==============================
+# Python
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+.mypy_cache/
+
+# ==============================
+# Virtual environments
+# ==============================
+venv/
+env/
+.env/
+.venv/
+conda-env/
+
+# ==============================
+# IDE / Editor
+# ==============================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==============================
+# OS files
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Local configuration
+# ==============================
+configs/base.yaml
+
+# ==============================
+# Dataset files
+# ==============================
+data/raw/
+data/datasets/
+/datasets/
+
+# ==============================
+# Model checkpoints
+# ==============================
+checkpoints/*.pth
+checkpoints/*.pt
+checkpoints/*.ckpt
+
+# ==============================
+# Temporary files
+# ==============================
+*.tmp
+*.temp
+*.log
+
+# ==============================
+# Large generated arrays
+# ==============================
+results/**/*.npz
+
+# ==============================
+# Notebook checkpoints
+# ==============================
+.ipynb_checkpoints/
+
+# ==============================
+# Generated metadata
+# Contains machine-specific dataset paths
+# ==============================
+data/metadata/*.csv
+
+# ==============================
+# Generated dataset metadata
+# ==============================
+data/metadata/*.csv
