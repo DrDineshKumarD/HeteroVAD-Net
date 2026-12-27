@@ -1,0 +1,15 @@
+{
+  "checkpoint": "checkpoints/clip_abl_no_normality_seed43_best.pth",
+  "dataset": "xdviolence",
+  "trial_subset": false,
+  "features": "CLIP ViT-B/16, one per 16 frames",
+  "video_level": {
+    "count": 800,
+    "positives": 500,
+    "positive_share": 0.625,
+    "f1_if_everything_flagged": 0.7692307692307693,
+    "roc_auc": 0.9802866666666665,
+    "pr_auc": 0.989089848846801,
+    "f1_at_0_5": 0.9217758985200846
+  }
+}

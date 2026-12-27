@@ -1,0 +1,23 @@
+{
+  "checkpoint": "checkpoints/clip_hetero_seed43_best.pth",
+  "dataset": "shanghaitech",
+  "trial_subset": false,
+  "features": "CLIP ViT-B/16, one per 16 frames",
+  "video_level": {
+    "count": 107,
+    "positives": 107,
+    "positive_share": 1.0,
+    "f1_if_everything_flagged": 1.0
+  },
+  "frame_level": {
+    "count": 40791,
+    "positives": 17326,
+    "positive_share": 0.4247505577210659,
+    "f1_if_everything_flagged": 0.596245504757644,
+    "roc_auc": 0.3275164818579468,
+    "pr_auc": 0.32360549378118736,
+    "f1_at_0_5": 0.0,
+    "oracle_best_f1": 0.0,
+    "oracle_threshold": 0.01
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "checkpoint": "checkpoints/clip_abl_no_mil_seed43_best.pth",
+  "dataset": "ucfcrime",
+  "trial_subset": false,
+  "features": "CLIP ViT-B/16, one per 16 frames",
+  "video_level": {
+    "count": 290,
+    "positives": 140,
+    "positive_share": 0.4827586206896552,
+    "f1_if_everything_flagged": 0.6511627906976745,
+    "roc_auc": 0.9713809523809522,
+    "pr_auc": 0.9713901818418815,
+    "f1_at_0_5": 0.9051094890510949
+  },
+  "frame_level": {
+    "count": 1111808,
+    "positives": 84331,
+    "positive_share": 0.07585032667510937,
+    "f1_if_everything_flagged": 0.14100535138474707,
+    "roc_auc": 0.8518854068004078,
+    "pr_auc": 0.23819946148241275,
+    "f1_at_0_5": 0.33521427966460576,
+    "oracle_best_f1": 0.36232883612439265,
+    "oracle_threshold": 0.99
+  }
+}

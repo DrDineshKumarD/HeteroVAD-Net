@@ -1,36 +1,10 @@
+# Copy to configs/base.yaml and set the folder of each dataset on your computer.
 project:
   name: "HeteroVAD-Net"
 
 datasets:
   ucfcrime: "/path/to/UCF-Crime"
+  xdviolence: "/path/to/XD-Violence"
   shanghaitech: "/path/to/ShanghaiTech"
   avenue: "/path/to/Avenue"
   ucsd: "/path/to/UCSD"
-  xdviolence: "/path/to/XD-Violence"
-
-input:
-  clip_len: 16
-  frame_size: 224
-  train_stride: 8
-  test_stride: 4
-  channels: 3
-
-training:
-  batch_size: 8
-  epochs: 30
-  learning_rate: 0.0001
-  weight_decay: 0.0001
-  num_workers: 4
-  device: "cuda"
-
-loss_weights:
-  mil: 1.0
-  normality: 1.0
-  temporal: 0.1
-  hard_normal: 0.1
-  frame: 0.0
-  pixel: 0.0
-
-output:
-  checkpoints: "checkpoints"
-  results: "results"

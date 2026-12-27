@@ -94,6 +94,8 @@ def file_has_content(path):
 
 def find_split_files(root):
     split_dir = root / "UCF_Crimes-Train-Test-Split" / "Anomaly_Detection_splits"
+    if not split_dir.exists():
+        split_dir = root / "Anomaly_Detection_splits"
 
     split_train_file = split_dir / "Anomaly_Train.txt"
     root_train_file = root / "Anomaly_Train.txt"

@@ -1,0 +1,12 @@
+{
+  "checkpoint": "checkpoints/clip_hetero_seed44_best.pth",
+  "dataset": "avenue",
+  "trial_subset": false,
+  "features": "CLIP ViT-B/16, one per 16 frames",
+  "video_level": {
+    "count": 21,
+    "positives": 21,
+    "positive_share": 1.0,
+    "f1_if_everything_flagged": 1.0
+  }
+}

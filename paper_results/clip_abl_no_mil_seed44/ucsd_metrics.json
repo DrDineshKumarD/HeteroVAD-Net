@@ -1,0 +1,23 @@
+{
+  "checkpoint": "checkpoints/clip_abl_no_mil_seed44_best.pth",
+  "dataset": "ucsd",
+  "trial_subset": false,
+  "features": "CLIP ViT-B/16, one per 16 frames",
+  "video_level": {
+    "count": 48,
+    "positives": 48,
+    "positive_share": 1.0,
+    "f1_if_everything_flagged": 1.0
+  },
+  "frame_level": {
+    "count": 9210,
+    "positives": 5693,
+    "positive_share": 0.6181324647122692,
+    "f1_if_everything_flagged": 0.7640072468630477,
+    "roc_auc": 0.5506922263252623,
+    "pr_auc": 0.7028683767144852,
+    "f1_at_0_5": 0.0,
+    "oracle_best_f1": 0.6972936092790538,
+    "oracle_threshold": 0.01
+  }
+}

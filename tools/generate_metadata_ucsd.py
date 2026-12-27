@@ -3,6 +3,8 @@ from pathlib import Path
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 import yaml
 import csv
+import re
+import numpy as np
 
 
 CONFIG_PATH = PROJECT_ROOT / "configs" / "base.yaml"
@@ -57,6 +59,18 @@ def get_sequence_folders(parent_dir, prefix):
             folders.append(p)
 
     return sorted(folders, key=lambda x: x.name)
+
+
+LABEL_DIR = PROJECT_ROOT / "data" / "labels" / "ucsd"
+
+
+def read_official_intervals(m_file):
+    """One list of (first, last) anomalous frames per test sequence (1-based, inclusive)."""
+    text = m_file.read_text(errors="ignore")
+    sequences = []
+    for body in re.findall(r"gt_frame\s*=\s*\[([^\]]*)\]", text):
+        sequences.append([(int(a), int(b)) for a, b in re.findall(r"(\d+)\s*:\s*(\d+)", body)])
+    return sequences
 
 
 def main():
@@ -124,13 +138,30 @@ def main():
         test_folders = get_sequence_folders(test_dir, "Test")
         print(f"Testing sequences found: {len(test_folders)}")
 
-        for folder in test_folders:
+        official = read_official_intervals(test_dir / f"{subset}.m")
+        if len(official) != len(test_folders):
+            raise ValueError(
+                f"{subset}: {len(official)} label lines for {len(test_folders)} test folders"
+            )
+        LABEL_DIR.mkdir(parents=True, exist_ok=True)
+
+        for index, (folder, intervals) in enumerate(zip(test_folders, official), 1):
+            if folder.name != f"Test{index:03d}":
+                raise ValueError(f"{subset}: unexpected test folder order at {folder.name}")
             video_id = f"{subset}_{folder.name}"
             gt_folder = test_dir / f"{folder.name}_gt"
             num_frames = count_frames(folder)
 
             has_gt = gt_folder.exists()
-            video_label = 1 if has_gt else 0
+
+            frame_labels = np.zeros(num_frames, dtype=np.int8)
+            for first, last in intervals:
+                if not 1 <= first <= last <= num_frames:
+                    raise ValueError(f"{video_id}: interval {first}-{last} outside {num_frames} frames")
+                frame_labels[first - 1:last] = 1
+            label_file = LABEL_DIR / f"{video_id}.npy"
+            np.save(label_file, frame_labels)
+            video_label = int(frame_labels.any())
 
             rows.append({
                 "dataset_name": "ucsd",
@@ -141,11 +172,11 @@ def main():
                 "video_label": video_label,
                 "anomaly_class": "Abnormal" if video_label == 1 else "Normal",
                 "scene_id": subset.lower(),
-                "annotation_path": "",
+                "annotation_path": str(label_file),
                 "mask_path": str(gt_folder) if has_gt else "",
                 "num_frames": num_frames,
                 "fps": 10.0,
-                "supervision_type": "pixel_eval" if has_gt else "frame_eval",
+                "supervision_type": "frame_eval",
             })
 
     fieldnames = [

@@ -1,6 +1,0 @@
-experiment,checkpoint,evaluation_type,roc_auc,pr_auc,f1_at_0_5,best_f1,best_threshold,notes
-UCF 2-epoch baseline,ucf_balanced_best_old_2epoch.pth,video_level_multiclip,0.7054,0.6772,0.6604,,,Initial balanced smoke-level training with 2 epochs and 20 batches per epoch.
-UCF 2-epoch baseline,ucf_balanced_best_old_2epoch.pth,frame_level_v1,0.6019,0.1007,0.1431,0.1696,0.69,Frame-level evaluation using clip-level top-k scores.
-UCF V2 improved training,ucf_balanced_v2_best.pth,video_level_multiclip,0.8619,0.8543,0.7581,,,"10 epochs, 100 batches per epoch, batch size 8, stronger hard-normal loss."
-UCF V2 improved training,ucf_balanced_v2_best.pth,frame_level_v1_raw,0.7301,0.1407,0.2385,0.2811,0.72,Best frame result so far. Use raw/global scores; avoid per-video min-max normalization.
-UCF V2 improved training,ucf_balanced_v2_best.pth,frame_level_v1_global_minmax,0.7301,0.1407,0.2394,0.2813,0.73,Almost same ROC/PR as raw scores. Slightly better F1@0.5.

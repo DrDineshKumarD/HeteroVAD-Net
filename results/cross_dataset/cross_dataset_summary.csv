@@ -1,6 +1,0 @@
-training_dataset,testing_dataset,evaluation_type,num_videos,normal_videos,anomaly_videos,roc_auc,pr_auc,f1_at_0_5,normal_mean_score,anomaly_mean_score,notes
-ucfcrime,ucfcrime,within_dataset_video_level,290,150,140,0.8619,0.8543,0.7581,0.2897,0.6966,Best UCF within-dataset video-level result using V2 checkpoint.
-ucfcrime,xdviolence,cross_dataset_video_level,800,300,500,0.5101,0.642,0.7248,0.7287,0.7375,Poor cross-dataset separation; normal and anomaly scores are very close.
-ucfcrime,ucsd,cross_dataset_video_level,48,26,22,0.6941,0.775,0.6286,0.8777,0.9006,"Moderate transfer, but scores are high for both normal and anomaly videos."
-ucfcrime,shanghaitech,cross_dataset_video_level,107,0,107,N/A,N/A,N/A,N/A,0.5141,ROC-AUC not computed because only anomaly videos are present in current test metadata.
-ucfcrime,avenue,cross_dataset_video_level,21,0,21,N/A,N/A,N/A,N/A,0.4574,ROC-AUC not computed because only anomaly videos are present in current test metadata.

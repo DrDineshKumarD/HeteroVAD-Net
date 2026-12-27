@@ -1,0 +1,58 @@
+{
+ "hetero-baseline ucfcrime.video.auc": [
+  -1.35,
+  -0.01
+ ],
+ "hetero-baseline xdviolence.video.auc": [
+  8.04,
+  11.78
+ ],
+ "hetero-baseline ucfcrime.frame.auc": [
+  0.06,
+  2.56
+ ],
+ "hetero-baseline xdviolence.frame.auc": [
+  6.08,
+  10.25
+ ],
+ "hetero-baseline xdviolence.frame.ap": [
+  9.33,
+  16.43
+ ],
+ "hetero-baseline mean2.video.auc": [
+  3.67,
+  5.57
+ ],
+ "hetero-baseline mean2.frame.auc": [
+  3.5,
+  5.87
+ ],
+ "hetero-xdonly ucfcrime.video.auc": [
+  3.88,
+  9.17
+ ],
+ "hetero-xdonly xdviolence.video.auc": [
+  -0.79,
+  -0.09
+ ],
+ "hetero-xdonly ucfcrime.frame.auc": [
+  -0.4,
+  6.03
+ ],
+ "hetero-xdonly xdviolence.frame.auc": [
+  -0.94,
+  0.06
+ ],
+ "hetero-xdonly xdviolence.frame.ap": [
+  0.54,
+  3.4
+ ],
+ "hetero-xdonly mean2.video.auc": [
+  1.72,
+  4.39
+ ],
+ "hetero-xdonly mean2.frame.auc": [
+  -0.42,
+  2.83
+ ]
+}
