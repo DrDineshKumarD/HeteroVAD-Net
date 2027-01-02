@@ -25,3 +25,8 @@ data/metadata/*
 *.npz
 *.log
 *.tmp
+
+# experiment working folders, large files and third-party list files
+/runs/
+/large_files/
+data/external_splits/*.list

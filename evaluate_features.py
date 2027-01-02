@@ -10,7 +10,7 @@ import yaml
 from sklearn.metrics import f1_score
 
 from eval_common import clip_starts, frame_labels, metrics, ucf_intervals
-from extract_features import feature_path
+from extract_features import MODEL_DIR, OFFSETS, feature_path
 from train_features import FeatureHeteroVAD, snippet_scores, video_score
 
 ROOT = Path(__file__).resolve().parent
@@ -61,7 +61,7 @@ def main():
         videos = pd.DataFrame(videos)
         videos.to_csv(out_dir / f"{dataset}_video_scores.csv", index=False)
         summary = {"checkpoint": str(Path(args.checkpoint).resolve()), "dataset": dataset,
-                   "trial_subset": args.allow_missing, "features": "CLIP ViT-B/16, one per 16 frames",
+                   "trial_subset": args.allow_missing, "features": f"{MODEL_DIR.name}, {len(OFFSETS)} frame(s) averaged per 16 frames",
                    "video_level": metrics(videos.label.values, videos.score.values)}
         if dataset in FRAME_DATASETS:
             y, s = np.concatenate(ys), np.concatenate(ss)

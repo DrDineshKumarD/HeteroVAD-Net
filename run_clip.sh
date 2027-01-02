@@ -13,9 +13,10 @@ for S in 42 43 44; do
   say "START train seed $S"
   ok=1
   python3 -u train_features.py --stage pretrain --seed "$S" --run_name "clip_pretrain_seed$S" > "$L/train_pretrain_$S.txt" 2>&1 || ok=0
-  for pair in "ucf baseline" "hetero hetero"; do
+  for pair in "ucf baseline" "multi hetero"; do
     set -- $pair
-    [ $ok = 1 ] && { python3 -u train_features.py --stage "$1" --seed "$S" --run_name "clip_$2_seed$S" \
+    D=; [ "$1" = multi ] && D="--datasets ucf,xd"
+    [ $ok = 1 ] && { python3 -u train_features.py --stage "$1" $D --seed "$S" --run_name "clip_$2_seed$S" \
       --init "checkpoints/clip_pretrain_seed${S}_best.pth" > "$L/train_$2_$S.txt" 2>&1 || ok=0; }
   done
   [ $ok = 1 ] || { say "FAILED train seed $S"; continue; }

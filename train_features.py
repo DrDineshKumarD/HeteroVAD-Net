@@ -1,16 +1,20 @@
 """Training on CLIP features. All three models start the same way and get the same number of steps.
 
 Stages
-  pretrain    : UCF-Crime only. The shared starting point of UCF-only and HeteroVAD-Net.
+  pretrain    : UCF-Crime only. The shared starting point of UCF-only and the joint models.
   ucf         : UCF-only model. Continues on UCF-Crime only.
-  hetero      : HeteroVAD-Net. Continues on UCF-Crime, XD-Violence and normal-only videos together.
   xd_pretrain : XD-Violence only.
   xd          : XD-only model. Continues on XD-Violence only.
+  sh_pretrain : ShanghaiTech only (weakly supervised split).
+  sh          : SHT-only model. Continues on ShanghaiTech only.
+  multi       : joint model. Continues on the --datasets (ucf, xd, sh) and normal-only videos together.
+                HeteroVAD-Net of the paper: --datasets ucf,xd,sh
 
 The model is a small temporal head (BiGRU and classifier) on frozen CLIP features.
 """
 import argparse
 import csv
+import os
 import random
 from pathlib import Path
 
@@ -29,11 +33,20 @@ from training_plan import (HETERO_PATTERN, PRETRAIN_WEIGHTS, STAGE2_WEIGHTS, UCF
 
 ROOT = Path(__file__).resolve().parent
 XD_PATTERN = ["xd_abnormal", "xd_normal"] * 4
+SH_PATTERN = ["sh_abnormal", "sh_normal"] * 4
+NAMES = {"ucf": "ucfcrime", "xd": "xdviolence", "sh": "shanghaitech"}
+
+
+def multi_pattern(sets):
+    """Same rule as the two-dataset model: per dataset 2 abnormal and 1 normal place, plus 1 normal-only place."""
+    return ([f"{d}_{k}" for d in sets for k in ("abnormal", "normal")] + ["normal_only"] * len(sets)
+            + [f"{d}_abnormal" for d in sets])
 LENGTH = 256   # snippets per video in one training or testing window
+DIM = int(os.environ.get("FEATURE_DIM", "512"))   # size of one feature vector (768 for ViT-L/14)
 
 
 class FeatureHeteroVAD(nn.Module):
-    def __init__(self, in_dim=512, dim=256):
+    def __init__(self, in_dim=DIM, dim=256):
         super().__init__()
         self.input = nn.Sequential(nn.Linear(in_dim, dim), nn.ReLU(), nn.Dropout(0.3))
         self.temporal = TemporalEncoder(feature_dim=dim, hidden_dim=dim)
@@ -85,7 +98,7 @@ def losses(logits, mask, video_features, lengths, labels, weak, normal_only, w):
 
 
 def batch_of(rows, cache, rng, device):
-    x = np.zeros((len(rows), LENGTH, 512), np.float32)
+    x = np.zeros((len(rows), LENGTH, DIM), np.float32)
     lengths = []
     for i, row in enumerate(rows):
         f = cache[str(feature_path(row))]
@@ -103,7 +116,8 @@ def batch_of(rows, cache, rng, device):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--stage", required=True, choices=["pretrain", "ucf", "hetero", "xd_pretrain", "xd"])
+    ap.add_argument("--stage", required=True, choices=["pretrain", "ucf", "xd_pretrain", "xd", "sh_pretrain", "sh", "multi"])
+    ap.add_argument("--datasets", default=None, help="for stage multi: comma list of ucf, xd, sh")
     ap.add_argument("--run_name", required=True)
     ap.add_argument("--init", default=None)
     ap.add_argument("--steps", type=int, default=1000)
@@ -112,9 +126,11 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--allow_missing", action="store_true", help="trial only")
     args = ap.parse_args()
-    first_stage = args.stage in ("pretrain", "xd_pretrain")
+    first_stage = args.stage in ("pretrain", "xd_pretrain", "sh_pretrain")
+    if (args.stage == "multi") != bool(args.datasets):
+        ap.error("--datasets goes with stage multi")
     if first_stage == bool(args.init):
-        ap.error("--init is required for stage ucf, hetero or xd, and not used for a pretraining stage")
+        ap.error("--init is required for stage ucf, xd, sh or multi, and not used for a pretraining stage")
 
     checkpoints, logs = ROOT / "checkpoints", ROOT / "results" / "logs"
     checkpoints.mkdir(exist_ok=True)
@@ -140,10 +156,16 @@ def main():
 
     pools = {"ucf_abnormal": pool("ucfcrime", 1), "ucf_normal": pool("ucfcrime", 0),
              "xd_abnormal": pool("xdviolence", 1), "xd_normal": pool("xdviolence", 0),
+             "sh_abnormal": pool("shanghaitech", 1), "sh_normal": pool("shanghaitech", 0),
              "normal_only": [r for r in train if r["supervision_type"] == "normal_only"]}
-    pattern, names = {"hetero": (HETERO_PATTERN, ["ucfcrime", "xdviolence"]),
-                      "xd_pretrain": (XD_PATTERN, ["xdviolence"]),
-                      "xd": (XD_PATTERN, ["xdviolence"])}.get(args.stage, (UCF_PATTERN, ["ucfcrime"]))
+    if args.stage == "multi":
+        sets = args.datasets.split(",")
+        pattern, names = multi_pattern(sets), [NAMES[d] for d in sets]
+    else:
+        pattern, names = {"xd_pretrain": (XD_PATTERN, ["xdviolence"]), "xd": (XD_PATTERN, ["xdviolence"]),
+                          "sh_pretrain": (SH_PATTERN, ["shanghaitech"]),
+                          "sh": (SH_PATTERN, ["shanghaitech"])}.get(args.stage, (UCF_PATTERN, ["ucfcrime"]))
+    print("batch pattern:", pattern, flush=True)
     val = {n: [r for r in rows if r["dataset_name"] == n and key(r) in held] for n in names}
     print("training videos:", {n: len(p) for n, p in pools.items() if n in pattern},
           "| held-back:", {n: len(p) for n, p in val.items()}, flush=True)
@@ -160,7 +182,7 @@ def main():
     rng = random.Random(args.seed)
     log_path = logs / f"{args.run_name}_validation.csv"
     with open(log_path, "w", newline="") as f:
-        csv.writer(f).writerow(["step", "train_loss", "val_ucf_auc", "val_xd_auc", "saved"])
+        csv.writer(f).writerow(["step", "train_loss", "val_ucf_auc", "val_xd_auc", "val_sh_auc", "saved"])
 
     best, running = -1.0, []
     model.train()
@@ -184,15 +206,16 @@ def main():
                 auc[name] = float(roc_auc_score(labels_v, scores))
             model.train()
             ucf, xd = auc.get("ucfcrime", float("nan")), auc.get("xdviolence", float("nan"))
+            sh = auc.get("shanghaitech", float("nan"))
             score = sum(auc.values()) / len(auc)
             saved = score > best
             if saved:
                 best = score
                 torch.save({"model_state_dict": model.state_dict(), "step": step, "val_ucf": ucf,
-                            "val_xd": xd, "stage": args.stage, "seed": args.seed}, best_path)
+                            "val_xd": xd, "val_sh": sh, "stage": args.stage, "seed": args.seed}, best_path)
             with open(log_path, "a", newline="") as f:
-                csv.writer(f).writerow([step, float(np.mean(running)), ucf, xd, int(saved)])
-            print(f"step {step}/{args.steps} loss {np.mean(running):.4f} val ucf {ucf:.4f} xd {xd:.4f} "
+                csv.writer(f).writerow([step, float(np.mean(running)), ucf, xd, sh, int(saved)])
+            print(f"step {step}/{args.steps} loss {np.mean(running):.4f} val ucf {ucf:.4f} xd {xd:.4f} sh {sh:.4f} "
                   f"saved_as_best={saved}", flush=True)
             running = []
     print("done", flush=True)

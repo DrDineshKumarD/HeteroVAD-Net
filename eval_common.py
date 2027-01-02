@@ -44,6 +44,8 @@ def frame_labels(dataset, row, n, ucf):
             for a, b in ucf[row["video_id"]]:
                 labels[a:min(n - 1, b) + 1] = 1
         return labels
+    if int(row["video_label"]) == 0:   # normal video: no anomalous frame, no mask file needed
+        return np.zeros(n, dtype=np.int8)
     raw = (np.asarray(np.load(row["annotation_path"])).reshape(-1) > 0).astype(np.int8)
     if len(raw) != n:
         print(f"  note: {row['video_id']} has {len(raw)} labels for {n} frames")

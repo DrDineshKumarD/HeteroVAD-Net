@@ -1,8 +1,12 @@
-"""CLIP ViT-B/16 features: one 512-number vector for every 16 frames (its middle frame), all videos.
+"""CLIP features: one vector for every 16 frames, all videos.
 
-Saved once in features/<dataset>/<split>__<video>.npy. Finished videos are skipped on a restart.
+Default: ViT-B/16 and the middle frame. The paper's model uses ViT-L/14 and the middle frame
+(set by experiments/). FRAMES_PER_SNIPPET=4 averages the features of four frames.
+CLIP_DIR selects another CLIP model and FEATURE_ROOT another output folder.
+Finished videos are skipped on a restart.
 """
 import argparse
+import os
 from pathlib import Path
 
 import cv2
@@ -16,14 +20,17 @@ from eval_common import clip_starts
 from src.datasets.unified_clip_constructor import get_frame_files, resize_frame
 
 ROOT = Path(__file__).resolve().parent
-MODEL_DIR = ROOT / "models" / "clip-vit-base-patch16"
+MODEL_DIR = Path(os.environ.get("CLIP_DIR", ROOT / "models" / "clip-vit-base-patch16"))
+FEATURE_ROOT = Path(os.environ.get("FEATURE_ROOT", ROOT / "features"))
+# positions inside a 16-frame snippet whose frames are encoded and averaged
+OFFSETS = {1: [8], 4: [2, 6, 10, 14]}[int(os.environ.get("FRAMES_PER_SNIPPET", "1"))]
 MEAN = [0.48145466, 0.4578275, 0.40821073]
 STD = [0.26862954, 0.26130258, 0.27577711]
 CHUNK = 128
 
 
 def feature_path(row):
-    return ROOT / "features" / row["dataset_name"] / f"{row['split']}__{row['video_id']}.npy"
+    return FEATURE_ROOT / row["dataset_name"] / f"{row.get('file_split', row['split'])}__{row['video_id']}.npy"
 
 
 def middle_frames(row, positions):
@@ -67,13 +74,16 @@ class Frames(IterableDataset):
         cv2.setNumThreads(0)
         for row in self.rows[info.id::info.num_workers]:
             n = int(row["num_frames"])
-            positions = [min(n - 1, s + 8) for s in clip_starts(n, 16)]
+            wanted = [[min(n - 1, s + o) for o in OFFSETS] for s in clip_starts(n, 16)]
+            positions = sorted({p for group in wanted for p in group})   # the video is read only forwards
+            where = {p: i for i, p in enumerate(positions)}
+            index = torch.tensor([[where[p] for p in group] for group in wanted])
             buffer = []
             for i, frame in enumerate(middle_frames(row, positions)):
                 buffer.append(frame)
                 last = i == len(positions) - 1
                 if len(buffer) == CHUNK or last:
-                    yield str(feature_path(row)), torch.from_numpy(np.stack(buffer)), last
+                    yield str(feature_path(row)), torch.from_numpy(np.stack(buffer)), index if last else None
                     buffer = []
 
 
@@ -107,14 +117,14 @@ def main():
     loader = DataLoader(Frames(todo), batch_size=None, num_workers=min(args.workers, len(todo)),
                         prefetch_factor=2, pin_memory=True)
     parts, done = {}, 0
-    for path, frames, last in loader:
+    for path, frames, index in loader:
         x = frames.cuda(non_blocking=True).permute(0, 3, 1, 2).float().div_(255).sub_(mean).div_(std)
         with torch.autocast("cuda", dtype=torch.float16):
             out = model(pixel_values=x).image_embeds
-        parts.setdefault(path, []).append(out.float().cpu().numpy().astype(np.float16))
-        if last:
+        parts.setdefault(path, []).append(out.float().cpu().numpy())
+        if index is not None:
             temp = Path(path + ".tmp.npy")
-            np.save(temp, np.concatenate(parts.pop(path)))
+            np.save(temp, np.concatenate(parts.pop(path))[index.numpy()].mean(axis=1).astype(np.float16))
             temp.rename(path)
             done += 1
             if done % 200 == 0 or done == len(todo):

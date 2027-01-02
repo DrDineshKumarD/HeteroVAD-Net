@@ -18,13 +18,13 @@ import train_features as tf
 ROOT = Path(__file__).resolve().parent
 LOSS_KEY = {"no_mil": "lambda_mil", "no_normality": "lambda_normality",
             "no_temporal_loss": "lambda_temporal", "no_hard_normal": "lambda_hard"}
-VARIANTS = list(LOSS_KEY) + ["no_normal_only", "no_bigru", "no_pretrain"]
+VARIANTS = list(LOSS_KEY) + ["no_normal_only", "no_bigru", "no_pretrain", "no_balance"]
 
 
 class NoBiGRU(tf.FeatureHeteroVAD):
     """Each snippet is scored alone: the BiGRU and its projection become one layer per snippet."""
 
-    def __init__(self, in_dim=512, dim=256):
+    def __init__(self, in_dim=tf.DIM, dim=256):
         super().__init__(in_dim, dim)
         del self.temporal
         self.alone = nn.Sequential(nn.Linear(dim, dim), nn.ReLU())
@@ -41,11 +41,18 @@ def remove_part(variant):
         tf.PRETRAIN_WEIGHTS = {**tf.PRETRAIN_WEIGHTS, LOSS_KEY[variant]: 0.0}
         tf.STAGE2_WEIGHTS = {**tf.STAGE2_WEIGHTS, LOSS_KEY[variant]: 0.0}
     elif variant == "no_normal_only":   # same batch size; the two normal-only places get weakly labelled normals
-        swap = iter(["ucf_normal", "xd_normal"])
-        tf.HETERO_PATTERN = [next(swap) if name == "normal_only" else name for name in tf.HETERO_PATTERN]
+        base = tf.multi_pattern
+        def without(sets):
+            swap = iter([f"{d}_normal" for d in sets])
+            return [next(swap) if name == "normal_only" else name for name in base(sets)]
+        tf.multi_pattern = without
     elif variant == "no_bigru":
         tf.FeatureHeteroVAD = NoBiGRU
-    print("removed part:", variant, "| stage-2 weights:", tf.STAGE2_WEIGHTS, "| pattern:", tf.HETERO_PATTERN,
+    elif variant == "no_balance":   # no fixed batch mix: batches are drawn from all training sequences together
+        balanced = tf.plan
+        tf.plan = lambda pools, pattern, samples, seed: balanced(
+            {"all": [r for name in sorted(set(pattern)) for r in pools[name]]}, ["all"], samples, seed)
+    print("removed part:", variant, "| stage-2 weights:", tf.STAGE2_WEIGHTS, "| three-dataset pattern:", tf.multi_pattern(["ucf", "xd", "sh"]),
           "| model:", tf.FeatureHeteroVAD.__name__, flush=True)
 
 

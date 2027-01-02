@@ -14,14 +14,14 @@ for V in no_bigru no_normal_only no_mil no_normality no_temporal_loss no_hard_no
   case $V in
     no_bigru|no_mil|no_temporal_loss|no_hard_normal)   # both stages are trained again
       python3 -u ablation.py "$V" train --stage pretrain --seed "$S" --run_name "$PRE" > "$L/train_${V}_pre_$S.txt" 2>&1 \
-        && python3 -u ablation.py "$V" train --stage hetero --seed "$S" --run_name "$RUN" \
+        && python3 -u ablation.py "$V" train --stage multi --datasets ucf,xd --seed "$S" --run_name "$RUN" \
              --init "checkpoints/${PRE}_best.pth" > "$L/train_${V}_$S.txt" 2>&1 ;;
     no_normal_only|no_normality)   # the UCF first stage has no normal-only videos, so it is the same
-      python3 -u ablation.py "$V" train --stage hetero --seed "$S" --run_name "$RUN" \
+      python3 -u ablation.py "$V" train --stage multi --datasets ucf,xd --seed "$S" --run_name "$RUN" \
         --init "checkpoints/clip_pretrain_seed${S}_best.pth" > "$L/train_${V}_$S.txt" 2>&1 ;;
     no_pretrain)   # one stage on the mix from random weights, with the same total number of steps
       python3 -u ablation.py "$V" init --seed "$S" > "$L/init_${V}_$S.txt" 2>&1 \
-        && python3 -u ablation.py "$V" train --stage hetero --steps 2000 --seed "$S" --run_name "$RUN" \
+        && python3 -u ablation.py "$V" train --stage multi --datasets ucf,xd --steps 2000 --seed "$S" --run_name "$RUN" \
              --init "checkpoints/clip_abl_random_seed$S.pth" > "$L/train_${V}_$S.txt" 2>&1 ;;
   esac || { say "FAILED train $V"; continue; }
   say "START test $V"
